@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Flies - Staff Home</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="shared.js"></script>
+</head>
+
+<body>
+    <div class="home-container">
+        <div class="card" style="height: 100%; text-align: left;">
+            <div class="nav-header">
+                <div>
+                    <div class="logo-text" style="font-size: 1.25rem;">Time Flies</div>
+                    <div class="subtitle">香美市中央診療所 - 受付管理</div>
+                </div>
+                <div>
+                    <span style="margin-right: 1rem; font-weight: 500;">スタッフ: 山田 花子</span>
+                    <a href="index.html"
+                        style="color: var(--primary-color); text-decoration: none; font-size: 0.875rem;">ログアウト</a>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 2rem;">
+                <h2 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem;">現在の状況</h2>
+                <div style="display: flex; gap: 2rem; background: #f3f4f6; padding: 1.5rem; border-radius: 8px;">
+                    <div>
+                        <div class="subtitle">待ち人数</div>
+                        <div style="font-size: 2rem; font-weight: 700; color: #1f2937;">
+                            <span id="stat-count">-</span><span style="font-size: 1rem; font-weight: normal;">人</span>
+                        </div>
+                    </div>
+                    <div>
+                        <div class="subtitle">概算待ち時間</div>
+                        <div style="font-size: 2rem; font-weight: 700; color: #1f2937;">
+                            <span id="stat-time">-</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <h2 style="font-size: 1.25rem; font-weight: 600;">メニュー</h2>
+            <div class="dashboard-grid">
+                <div class="action-card" onclick="navigate('reception.html')">
+                    <div class="icon-large">📋</div>
+                    <div style="font-weight: 600;">受付管理・呼び出し</div>
+                    <div class="subtitle">Waitリストの確認と通知</div>
+                </div>
+                <div class="action-card" onclick="navigate('qr_issue.html')">
+                    <div class="icon-large">🖨️</div>
+                    <div style="font-weight: 600;">整理券/QR発行</div>
+                    <div class="subtitle">新規患者の受付</div>
+                </div>
+                <div class="action-card" onclick="navigate('history.html')">
+                    <div class="icon-large">📊</div>
+                    <div style="font-weight: 600;">履歴・ログ</div>
+                    <div class="subtitle">本日の診療履歴</div>
+                </div>
+                <div class="action-card" onclick="navigate('settings.html')">
+                    <div class="icon-large">⚙️</div>
+                    <div style="font-weight: 600;">システム設定</div>
+                    <div class="subtitle">診察室数・時間設定</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script>
+        function navigate(page) {
+            console.log("Navigating to: " + page);
+            if (page === 'reception.html') {
+                window.location.href = page;
+            } else {
+                alert("「" + page.replace('.html', '') + "」機能は現在実装中です");
+            }
+        }
+
+        // Load stats on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            const stats = getStats();
+            document.getElementById('stat-count').textContent = stats.waitCount;
+            document.getElementById('stat-time').textContent = formatTime(stats.waitTime);
+        });
+    </script>
+</body>
+
+</html>

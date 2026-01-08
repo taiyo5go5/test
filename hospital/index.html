@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Flies - Staff Login</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="logo-area">
+                <div class="logo-text">Time Flies</div>
+                <div class="subtitle">病院スタッフ用管理システム</div>
+            </div>
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="hospital-id">病院ID</label>
+                    <input type="text" id="hospital-id" name="hospital_id" placeholder="H0001" required value="H001">
+                </div>
+                <div class="form-group">
+                    <label for="staff-id">スタッフID</label>
+                    <input type="text" id="staff-id" name="staff_id" placeholder="S001" required value="S001">
+                </div>
+                <div class="form-group">
+                    <label for="password">パスワード</label>
+                    <input type="password" id="password" name="password" required value="password">
+                </div>
+                <button type="submit" class="btn-primary">ログイン</button>
+            </form>
+        </div>
+    </div>
+    <script src="shared.js"></script>
+    <script>
+        document.getElementById('login-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            const hid = document.getElementById('hospital-id').value;
+            const sid = document.getElementById('staff-id').value;
+
+            // Simple validation mock
+            if (hid && sid) {
+                // Initialize clean session data on new login
+                sessionStorage.removeItem('tf_patients');
+                getPatients(); // Triggers init
+                window.location.href = 'home.html';
+            }
+        });
+    </script>
+</body>
+
+</html>

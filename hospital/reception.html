@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Time Flies - 受付管理</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="shared.js"></script>
+</head>
+
+<body>
+    <div class="home-container">
+        <div class="card" style="height: 100%; text-align: left; display: flex; flex-direction: column;">
+            <div class="nav-header">
+                <div>
+                    <div class="logo-text" style="font-size: 1.25rem;">Time Flies</div>
+                    <div class="subtitle">受付管理・呼び出し</div>
+                </div>
+                <div>
+                    <a href="home.html" class="btn-secondary"
+                        style="text-decoration: none; padding: 0.5rem 1rem; font-size: 0.8rem;">← ホームへ戻る</a>
+                </div>
+            </div>
+
+            <div class="reception-grid">
+                <!-- Waiting List (Left) -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span>待機患者 (Wait)</span>
+                        <span class="status-badge status-wait" id="wait-count">0人</span>
+                    </div>
+                    <div class="patient-list" id="wait-list">
+                        <!-- JS will populate this -->
+                    </div>
+                </div>
+
+                <!-- Examined List (Right) -->
+                <div class="panel">
+                    <div class="panel-header">
+                        <span>診察済み (Examined)</span>
+                        <span class="status-badge status-end" id="done-count">0人</span>
+                    </div>
+                    <div class="patient-list" id="done-list">
+                        <!-- JS will populate this -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="action-modal">
+        <div class="modal">
+            <h3 id="selected-patient-name">患者名</h3>
+            <p class="subtitle" id="selected-patient-id" style="margin-bottom: 1.5rem;">ID: 000</p>
+            <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                <button class="btn-primary" onclick="confirmAction('call')">📢 呼び出し (Call)</button>
+                <button class="btn-success" onclick="confirmAction('finish')">✅ 診察済み (Finish)</button>
+                <button class="btn-secondary" onclick="showDetails()">📄 詳細表示 (Chart)</button>
+                <button class="btn-danger" id="cancel-btn" onclick="confirmAction('cancel')"
+                    style="margin-top: 1rem; display: none;">⚠️ キャンセル (Skip)</button>
+                <button class="btn-secondary" onclick="closeModal('action-modal')"
+                    style="margin-top: 0.5rem;">閉じる</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="confirm-modal">
+        <div class="modal">
+            <h3 id="confirm-title">確認</h3>
+            <p id="confirm-message" style="margin-bottom: 1.5rem;">本当に実行しますか？</p>
+            <div class="btn-group">
+                <button class="btn-secondary" onclick="closeModal('confirm-modal')">いいえ</button>
+                <button class="btn-primary" id="confirm-yes-btn">はい</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="detail-modal">
+        <div class="modal" style="max-width: 600px;">
+            <h3>電子カルテ情報</h3>
+            <div style="text-align: left; background: #f9fafb; padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                <p><strong>氏名:</strong> <span id="detail-name"></span></p>
+                <p><strong>症状:</strong> 発熱 (38.5℃), 喉の痛み</p>
+                <p><strong>初診/再診:</strong> 再診</p>
+                <p><strong>メモ:</strong> 前回の薬が効かなかったとのこと。</p>
+            </div>
+            <button class="btn-secondary" onclick="closeModal('detail-modal')">閉じる</button>
+        </div>
+    </div>
+
+    <div class="toast" id="toast">操作が完了しました</div>
+
+    <script>
+        let patients = [];
+        let selectedPatientId = null;
+        let pendingAction = null;
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // Load from shared state
+            patients = getPatients();
+            render();
+        });
+
+        function render() {
+            const waitList = document.getElementById('wait-list');
+            const doneList = document.getElementById('done-list');
+
+            waitList.innerHTML = '';
+            doneList.innerHTML = '';
+
+            let waitCount = 0;
+            let doneCount = 0;
+
+            patients.forEach(p => {
+                const div = document.createElement('div');
+                div.className = `patient-card status-${p.status}`;
+                div.onclick = () => openActionModal(p.id);
+                div.innerHTML = `
+                    <div class="patient-info">
+                        <strong>${p.number} ${p.name}</strong>
+                        <span>受付: ${p.time}</span>
+                    </div>
+                    <div class="status-badge status-${p.status}">
+                        ${getStatusLabel(p.status)}
+                    </div>
+                `;
+
+                if (p.status === 'end') {
+                    doneList.appendChild(div);
+                    doneCount++;
+                } else {
+                    waitList.appendChild(div);
+                    // Both 'wait' and 'call' go to left list for this view, or separate?
+                    // Typically 'call' is at the top of wait list or separate.
+                    // For logic simplicity in this prototype, we keep them in waiting list panel but sorted/colored.
+                    if (p.status === 'wait' || p.status === 'call') {
+                        waitCount++;
+                    }
+                }
+            });
+
+            document.getElementById('wait-count').textContent = waitCount + "人";
+            document.getElementById('done-count').textContent = doneCount + "人";
+
+            // Persist changes
+            savePatients(patients);
+        }
+
+        function getStatusLabel(status) {
+            if (status === 'wait') return '待機中';
+            if (status === 'call') return '呼出中';
+            if (status === 'end') return '完了';
+            return status;
+        }
+
+        function openActionModal(id) {
+            selectedPatientId = id;
+            const p = patients.find(x => x.id === id);
+
+            document.getElementById('selected-patient-name').textContent = p.name;
+            document.getElementById('selected-patient-id').textContent = `受付番号: ${p.number} / Status: ${getStatusLabel(p.status)}`;
+
+            const cancelBtn = document.getElementById('cancel-btn');
+            if (p.status === 'call') {
+                cancelBtn.style.display = 'block';
+            } else {
+                cancelBtn.style.display = 'none';
+            }
+
+            document.getElementById('action-modal').classList.add('active');
+        }
+
+        function confirmAction(action) {
+            closeModal('action-modal');
+            pendingAction = action;
+
+            const p = patients.find(x => x.id === selectedPatientId);
+            const title = document.getElementById('confirm-title');
+            const msg = document.getElementById('confirm-message');
+            const yesBtn = document.getElementById('confirm-yes-btn');
+
+            yesBtn.className = 'btn-primary';
+
+            if (action === 'call') {
+                title.textContent = '呼び出し確認';
+                msg.textContent = `${p.name} 様を呼び出しますか？\n（メール通知が送信されます）`;
+            } else if (action === 'finish') {
+                title.textContent = '診察完了確認';
+                msg.textContent = `${p.name} 様を「診察済み」にしますか？`;
+                yesBtn.className = 'btn-success';
+            } else if (action === 'cancel') {
+                title.textContent = 'キャンセル確認';
+                msg.textContent = `${p.name} 様の呼び出しをキャンセルし、待機リストに戻しますか？`;
+                yesBtn.className = 'btn-danger';
+            }
+
+            document.getElementById('confirm-yes-btn').onclick = executeAction;
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+
+        function executeAction() {
+            closeModal('confirm-modal');
+            const p = patients.find(x => x.id === selectedPatientId);
+            let toastMsg = "";
+
+            if (pendingAction === 'call') {
+                p.status = 'call';
+                toastMsg = `📢 ${p.name} 様の呼び出しを完了しました`;
+            } else if (pendingAction === 'finish') {
+                p.status = 'end';
+                toastMsg = `✅ ${p.name} 様を診察済みにしました`;
+            } else if (pendingAction === 'cancel') {
+                p.status = 'wait';
+                toastMsg = `⚠️ ${p.name} 様をキャンセルしました`;
+            }
+
+            render();
+            showToast(toastMsg);
+        }
+
+        function showDetails() {
+            closeModal('action-modal');
+            const p = patients.find(x => x.id === selectedPatientId);
+            document.getElementById('detail-name').textContent = p.name;
+            document.getElementById('detail-modal').classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.textContent = msg;
+            toast.classList.add('active');
+            setTimeout(() => {
+                toast.classList.remove('active');
+            }, 3000);
+        }
+    </script>
+</body>
+
+</html>
